@@ -12,27 +12,27 @@ categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 
 [dependencies]
-pest = "2.8.6"
-pest_derive = "2.8.6"
+pest = "2.8.8"
+pest_derive = "2.8.8"
 strip-ansi-escapes = "0.2.1"
 terminal_size = "0.4.4"
-clap = { version = "4.6.1", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 colored = "3.1.1"
-uuid = { version = "1.23.1", features = ["v4"] }
-thiserror = "2.0.18"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.149"
+uuid = { version = "1.30.0", features = ["v4"] }
+thiserror = "2.0.27"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 jsonpath_lib2 = "0.3.3"
 ureq = { version = "3.6.1", features = ["json", "charset", "cookies"] }
-chrono = { version = "0.4.44", features = ["serde"] }
+chrono = { version = "0.4.46", features = ["serde"] }
 portable-pty = "0.9.0"
 rayon = "1.12.0"
-regex = "1.12.3"
+regex = "1.13.2"
 self_update = "0.44.0"
-sysinfo = "0.38.4"
-which = "8.0.2"
+sysinfo = "0.40.5"
+which = "8.0.7"
 [target.'cfg(all(target_os = "linux", target_arch = "aarch64"))'.dependencies]
-openssl-sys = { version = "0.9.109", features = ["vendored"] }
+openssl-sys = { version = "0.9.119", features = ["vendored"] }
 
 [lib]
 name = "choreo"
