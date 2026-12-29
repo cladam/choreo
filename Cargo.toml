@@ -39,4 +39,4 @@ name = "choreo"
 path = "src/lib.rs"
 
 [workspace]
-members = ["choreo-lsp"]
+exclude = ["choreo-lsp"]
