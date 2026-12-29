@@ -94,7 +94,11 @@ impl SystemBackend {
             println!("[SYSTEM] Checking if service/process '{}' is running", name);
         }
 
-        let mut sys = System::new();
+        service_state_matches(name, self.service_is_running(name, verbose), true)
+    }
+
+    fn service_is_running(&self, name: &str, verbose: bool) -> Result<bool, sysinfo::Error> {
+        let mut sys = System::new()?;
         sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
 
         // Check if any process matches the name (case-insensitive on Windows)
@@ -113,11 +117,11 @@ impl SystemBackend {
                         process.pid()
                     );
                 }
-                return true;
+                return Ok(true);
             }
         }
 
-        false
+        Ok(false)
     }
 
     /// Checks if a service is stopped (not running).
@@ -125,7 +129,7 @@ impl SystemBackend {
         if verbose {
             println!("[SYSTEM] Checking if service '{}' is stopped", name);
         }
-        !self.check_service_is_running(name, false)
+        service_state_matches(name, self.service_is_running(name, false), false)
     }
 
     /// Checks if a service/executable is installed on the system (cross-platform).
@@ -315,8 +319,56 @@ impl SystemBackend {
     }
 }
 
+fn service_state_matches(name: &str, result: Result<bool, sysinfo::Error>, expected: bool) -> bool {
+    match result {
+        Ok(running) => running == expected,
+        Err(error) => {
+            colours::error(&format!(
+                "[SYSTEM] Failed to check service/process '{}': {}",
+                name, error
+            ));
+            false
+        }
+    }
+}
+
 impl Default for SystemBackend {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn process_initialization_failure_does_not_pass_either_condition() {
+        assert!(!service_state_matches(
+            "example",
+            Err(sysinfo::Error::Unsupported),
+            true
+        ));
+        assert!(!service_state_matches(
+            "example",
+            Err(sysinfo::Error::Unsupported),
+            false
+        ));
+    }
+
+    #[test]
+    fn detects_running_and_stopped_processes() {
+        let mut system = System::new().unwrap();
+        let pid = sysinfo::get_current_pid().unwrap();
+        system.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
+        let process_name = system.process(pid).unwrap().name().to_string_lossy();
+        let backend = SystemBackend::new();
+
+        assert!(backend.check_service_is_running(&process_name, false));
+        assert!(!backend.check_service_is_stopped(&process_name, false));
+
+        let missing = format!("choreo-test-{}", rust_uuid::Uuid::new_v4());
+        assert!(!backend.check_service_is_running(&missing, false));
+        assert!(backend.check_service_is_stopped(&missing, false));
     }
 }
