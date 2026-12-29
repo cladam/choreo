@@ -1,0 +1,31 @@
+feature "Web redirect control"
+actor Web
+
+settings {
+    timeout_seconds = 30
+    stop_on_failure = true
+}
+
+scenario "Inspect a redirect and then follow it" {
+    test InspectRedirect "Check the original redirect response" {
+        given:
+            Test can_start
+        when:
+            Web follow_redirects false
+            Web http_get "https://httpbin.io/redirect-to?url=%2Fget&status_code=302"
+        then:
+            Web response_status_is 302
+            Web response_header_equals "Location" "/get"
+    }
+
+    test FollowRedirect "Restore redirect following" {
+        given:
+            Test has_succeeded InspectRedirect
+        when:
+            Web follow_redirects true
+            Web http_get "https://httpbin.io/redirect-to?url=%2Fget&status_code=302"
+        then:
+            Web response_status_is 200
+            Web response_body_contains "httpbin.io/get"
+    }
+}

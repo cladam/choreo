@@ -16,6 +16,13 @@ To use the `Web` actor in your tests, you must first declare it in the actors li
 actor Web
 ```
 
+### Cookie sessions and redirects
+
+The runnable [cookie example](../examples/web_cookies.chor) inspects a `Set-Cookie` response,
+reuses the cookie in a later request, clears the jar, and follows a redirect with a new cookie. The
+[redirect example](../examples/web_redirects.chor) inspects a redirect before enabling automatic
+following again. Both use `https://httpbin.io` and require network access.
+
 ### Example 1: API health check
 
 This example shows a simple health check that sends an authenticated `GET` request to an API endpoint and verifies the

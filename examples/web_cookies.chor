@@ -1,0 +1,53 @@
+feature "Web cookie sessions"
+actor Web
+
+settings {
+    timeout_seconds = 30
+    stop_on_failure = true
+}
+
+scenario "Store, reuse, and clear a response cookie" {
+    test SetCookie "Capture a cookie from a redirect response" {
+        given:
+            Test can_start
+        when:
+            Web follow_redirects false
+            Web http_get "https://httpbin.io/cookies/set?session=choreo-example"
+        then:
+            Web response_status_is 302
+            Web response_header_equals "Location" "/cookies"
+            Web response_header_contains "Set-Cookie" "session=choreo-example"
+    }
+
+    test ReuseCookie "Send the stored cookie on a later request" {
+        given:
+            Test has_succeeded SetCookie
+        when:
+            Web http_get "https://httpbin.io/cookies"
+        then:
+            Web response_status_is 200
+            Web json_path at "/session" equals "choreo-example"
+    }
+
+    test ClearCookies "Remove stored cookies" {
+        given:
+            Test has_succeeded ReuseCookie
+        when:
+            Web clear_cookies
+            Web http_get "https://httpbin.io/cookies"
+        then:
+            Web response_status_is 200
+            Web response_body_equals_json "{}"
+    }
+
+    test FollowWithCookie "Send a cookie when following a redirect" {
+        given:
+            Test has_succeeded ClearCookies
+        when:
+            Web follow_redirects true
+            Web http_get "https://httpbin.io/cookies/set?session=choreo-example"
+        then:
+            Web response_status_is 200
+            Web json_path at "/session" equals "choreo-example"
+    }
+}
