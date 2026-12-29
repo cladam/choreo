@@ -4,7 +4,7 @@ use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 use std::fmt;
 use std::fmt::{Debug, Display};
-use ureq::http::{Response, StatusCode};
+use ureq::http::{HeaderMap, HeaderName, Response, StatusCode};
 use ureq::{Agent, Body};
 
 #[derive(Debug)]
@@ -43,6 +43,7 @@ impl Display for CompatResult {
 pub struct LastResponse {
     pub status: StatusCode,
     pub body: String,
+    pub headers: HeaderMap,
     pub message: Option<String>,
     pub response_time_ms: u128,
 }
@@ -52,6 +53,8 @@ pub struct LastResponse {
 pub struct WebBackend {
     agent: Agent,
     headers: HashMap<String, String>,
+    max_redirects: u32,
+    default_max_redirects: u32,
     pub last_response: Option<LastResponse>,
 }
 
@@ -75,10 +78,13 @@ impl WebBackend {
     /// Creates a new WebBackend with a persistent HTTP client.
     pub fn new() -> Self {
         let config = Agent::config_builder().http_status_as_error(false).build();
+        let default_max_redirects = config.max_redirects();
         let agent: Agent = config.into();
         Self {
             agent,
             headers: HashMap::new(),
+            max_redirects: default_max_redirects,
+            default_max_redirects,
             last_response: None,
         }
     }
@@ -188,7 +194,19 @@ impl WebBackend {
                     println!("[WEB_BACKEND] Clearing all HTTP cookies");
                 }
                 self.headers.remove("Cookie");
+                self.agent.cookie_jar_lock().clear();
                 // This isn't a request but need to return a response
+                let response = Response::builder()
+                    .status(200)
+                    .body(Body::builder().data("choreo"));
+                Ok(response.expect("hmm"))
+            }
+            Action::HttpFollowRedirects { enabled } => {
+                self.max_redirects = if *enabled {
+                    self.default_max_redirects
+                } else {
+                    0
+                };
                 let response = Response::builder()
                     .status(200)
                     .body(Body::builder().data("choreo"));
@@ -199,7 +217,12 @@ impl WebBackend {
                     println!("[WEB_BACKEND] Performing HTTP GET to: {}", url);
                 }
 
-                let mut request = self.agent.get(url);
+                let mut request = self
+                    .agent
+                    .get(url)
+                    .config()
+                    .max_redirects(self.max_redirects)
+                    .build();
 
                 // Add headers
                 for (key, value) in &self.headers {
@@ -208,12 +231,32 @@ impl WebBackend {
 
                 request.call()
             }
+            Action::HttpHead { url } => {
+                if verbose {
+                    println!("[WEB_BACKEND] Performing HTTP HEAD to: {}", url);
+                }
+                let mut request = self
+                    .agent
+                    .head(url)
+                    .config()
+                    .max_redirects(self.max_redirects)
+                    .build();
+                for (key, value) in &self.headers {
+                    request = request.header(key, value);
+                }
+                request.call()
+            }
             Action::HttpPost { url, body } => {
                 if verbose {
                     println!("[WEB_BACKEND] Performing HTTP POST to: {}", url);
                 }
 
-                let mut request = self.agent.post(url);
+                let mut request = self
+                    .agent
+                    .post(url)
+                    .config()
+                    .max_redirects(self.max_redirects)
+                    .build();
 
                 // Add headers
                 for (key, value) in &self.headers {
@@ -227,7 +270,12 @@ impl WebBackend {
                     println!("[WEB_BACKEND] Performing HTTP PUT to: {}", url);
                 }
 
-                let mut request = self.agent.put(url);
+                let mut request = self
+                    .agent
+                    .put(url)
+                    .config()
+                    .max_redirects(self.max_redirects)
+                    .build();
 
                 // Add headers
                 for (key, value) in &self.headers {
@@ -241,7 +289,12 @@ impl WebBackend {
                     println!("[WEB_BACKEND] Performing HTTP PATCH to: {}", url);
                 }
 
-                let mut request = self.agent.patch(url);
+                let mut request = self
+                    .agent
+                    .patch(url)
+                    .config()
+                    .max_redirects(self.max_redirects)
+                    .build();
 
                 for (key, value) in &self.headers {
                     request = request.header(key, value);
@@ -254,7 +307,12 @@ impl WebBackend {
                     println!("[WEB_BACKEND] Performing HTTP DELETE to: {}", url);
                 }
 
-                let mut request = self.agent.delete(url);
+                let mut request = self
+                    .agent
+                    .delete(url)
+                    .config()
+                    .max_redirects(self.max_redirects)
+                    .build();
 
                 // Add headers
                 for (key, value) in &self.headers {
@@ -281,6 +339,7 @@ impl WebBackend {
 
         let mut process_response = |response: Response<Body>, message: String| {
             let status = response.status();
+            let headers = response.headers().clone();
             let content_type = response
                 .headers()
                 .get("content-type")
@@ -306,6 +365,7 @@ impl WebBackend {
             self.last_response = Some(LastResponse {
                 status,
                 body: body_json.clone(),
+                headers,
                 message: Some(message.to_string()),
                 response_time_ms,
             });
@@ -336,6 +396,7 @@ impl WebBackend {
                 self.last_response = Some(LastResponse {
                     status: StatusCode::from_u16(599).unwrap(),
                     body: error_message.clone(),
+                    headers: HeaderMap::new(),
                     response_time_ms: 0,
                     message: Some(error_message),
                 });
@@ -383,6 +444,18 @@ impl WebBackend {
                 } else {
                     false
                 }
+            }
+            Condition::ResponseHeaderContains { name, value }
+            | Condition::ResponseHeaderEquals { name, value } => {
+                let Ok(name) = HeaderName::from_bytes(name.as_bytes()) else {
+                    return false;
+                };
+                last_response.headers.get_all(name).iter().any(|header| {
+                    header.to_str().is_ok_and(|actual| match condition {
+                        Condition::ResponseHeaderContains { .. } => actual.contains(value),
+                        _ => actual == value,
+                    })
+                })
             }
             Condition::ResponseBodyContains { value } => {
                 if verbose {

@@ -130,6 +130,7 @@ fn format_action_for_report(action: &Action) -> String {
             path, variable
         ),
         Action::HttpGet { url, .. } => format!("HTTP GET '{}'", url),
+        Action::HttpHead { url } => format!("HTTP HEAD '{}'", url),
         Action::HttpPost { url, .. } => format!("HTTP POST '{}'", url),
         Action::HttpPut { url, .. } => format!("HTTP PUT '{}'", url),
         Action::HttpPatch { url, .. } => format!("HTTP PATCH '{}'", url),
@@ -140,5 +141,6 @@ fn format_action_for_report(action: &Action) -> String {
         Action::HttpSetCookie { key, value } => format!("HTTP set_cookie '{}: {}'", key, value),
         Action::HttpClearCookie { key } => format!("HTTP clear_cookie '{}'", key),
         Action::HttpClearCookies => "HTTP clear_cookies".to_string(),
+        Action::HttpFollowRedirects { enabled } => format!("HTTP follow_redirects {}", enabled),
     }
 }

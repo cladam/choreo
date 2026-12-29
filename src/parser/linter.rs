@@ -696,7 +696,10 @@ impl Visitor for Linter {
                 find_vars(value, &mut self.used_vars);
                 self.lint_header(key, value);
             }
-            Action::HttpGet { url } | Action::HttpDelete { url } => {
+            Action::HttpFollowRedirects { .. } => {
+                self.used_actors.insert("Web".to_string());
+            }
+            Action::HttpGet { url } | Action::HttpHead { url } | Action::HttpDelete { url } => {
                 self.used_actors.insert("Web".to_string());
                 find_vars(url, &mut self.used_vars);
                 self.lint_url(url);
@@ -837,6 +840,12 @@ impl Visitor for Linter {
             }
             Condition::ResponseBodyContains { value } => {
                 find_cond_vars(value);
+            }
+            Condition::ResponseHeaderContains { name, value }
+            | Condition::ResponseHeaderEquals { name, value } => {
+                find_cond_vars(name);
+                find_cond_vars(value);
+                self.used_actors.insert("Web".to_string());
             }
             Condition::ResponseBodyMatches { regex, .. } => {
                 find_cond_vars(regex);

@@ -148,6 +148,8 @@ web_condition                     = { "Web" ~ (
     response_status_is_error_condition |
     response_status_is_in_condition |
     response_time_is_below_condition |
+    response_header_contains_condition |
+    response_header_equals_condition |
     response_body_contains_condition |
     response_body_matches_condition |
     response_body_equals_json |
@@ -201,6 +203,8 @@ response_status_is_success_condition = { "response_status" ~ "is_success" }
 response_status_is_error_condition   = { "response_status" ~ "is_error" }
 response_status_is_in_condition      = { "response_status" ~ "is_in" ~ "[" ~ number ~ ("," ~ number)* ~ "]" }
 response_time_is_below_condition     = { "response_time" ~ "is_below" ~ wait_marker }
+response_header_contains_condition   = { "response_header_contains" ~ non_empty_string ~ string }
+response_header_equals_condition     = { "response_header_equals" ~ non_empty_string ~ string }
 response_body_contains_condition     = { "response_body_contains" ~ non_empty_string }
 response_body_matches_condition      = { "response_body_matches" ~ string ~ ("as" ~ identifier)? }
 response_body_equals_json            = { "response_body_equals_json" ~ non_empty_string ~ ("ignore_fields" ~ "[" ~ (string ~ ("," ~ string)*)? ~ "]")? }
@@ -216,12 +220,15 @@ web_action_type = {
     ("set_cookie" ~ string ~ string) |
     ("clear_cookie" ~ string) |
     ("clear_cookies") |
+    ("follow_redirects" ~ redirect_setting) |
     ("http_get" ~ non_empty_string) |
+    ("http_head" ~ non_empty_string) |
     ("http_post" ~ non_empty_string ~ "with_body" ~ string) |
     ("http_put" ~ non_empty_string ~ "with_body" ~ string) |
     ("http_patch" ~ non_empty_string ~ "with_body" ~ string) |
     ("http_delete" ~ non_empty_string)
 }
+redirect_setting                  = @{ "true" | "false" }
 
 filesystem_action                 = { "FileSystem" ~ filesystem_action_keyword ~ string ~ ("with_content" ~ string)? ~ ("as" ~ identifier)? }
 filesystem_action_keyword         = @{ "file" | "create_dir" | "delete_file" | "delete_dir" | "create_file" | "read_file" }

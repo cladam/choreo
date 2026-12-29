@@ -237,6 +237,8 @@ pub fn check_condition(
         | Condition::ResponseStatusIsError
         | Condition::ResponseStatusIsIn(_)
         | Condition::ResponseTimeIsBelow { .. }
+        | Condition::ResponseHeaderContains { .. }
+        | Condition::ResponseHeaderEquals { .. }
         | Condition::ResponseBodyContains { .. }
         | Condition::ResponseBodyMatches { .. }
         | Condition::ResponseBodyEqualsJson { .. }
@@ -507,6 +509,14 @@ pub fn substitute_variables_in_condition(
             Condition::OutputEndsWith(substitute_string(text, state))
         }
         Condition::OutputEquals(text) => Condition::OutputEquals(substitute_string(text, state)),
+        Condition::ResponseHeaderContains { name, value } => Condition::ResponseHeaderContains {
+            name: substitute_string(name, state),
+            value: substitute_string(value, state),
+        },
+        Condition::ResponseHeaderEquals { name, value } => Condition::ResponseHeaderEquals {
+            name: substitute_string(name, state),
+            value: substitute_string(value, state),
+        },
         Condition::ResponseBodyContains { value } => Condition::ResponseBodyContains {
             value: substitute_string(value, state),
         },
@@ -602,6 +612,9 @@ pub fn substitute_variables_in_action(action: &Action, state: &HashMap<String, S
             variable: variable.clone(),
         },
         Action::HttpGet { url } => Action::HttpGet {
+            url: substitute_string(url, state),
+        },
+        Action::HttpHead { url } => Action::HttpHead {
             url: substitute_string(url, state),
         },
         Action::HttpPost { url, body } => Action::HttpPost {
@@ -794,6 +807,7 @@ pub fn is_synchronous(test_case: &TestCase) -> bool {
                 | Action::DeleteDir { .. }
                 | Action::ReadFile { .. }
                 | Action::HttpGet { .. }
+                | Action::HttpHead { .. }
                 | Action::HttpPost { .. }
                 | Action::HttpPut { .. }
                 | Action::HttpPatch { .. }
@@ -804,6 +818,7 @@ pub fn is_synchronous(test_case: &TestCase) -> bool {
                 | Action::HttpSetCookie { .. }
                 | Action::HttpClearCookie { .. }
                 | Action::HttpClearCookies
+                | Action::HttpFollowRedirects { .. }
         ),
         WhenStep::TaskCall(_) => true, // Task calls are expanded before execution
     })

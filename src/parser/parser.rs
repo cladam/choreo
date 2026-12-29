@@ -1084,6 +1084,18 @@ pub fn build_condition_from_specific(inner_cond: Pair<Rule>) -> Condition {
 
             Condition::ResponseTimeIsBelow { duration }
         }
+        Rule::response_header_contains_condition | Rule::response_header_equals_condition => {
+            let condition_rule = inner_cond.as_rule();
+            let mut inner = inner_cond.into_inner();
+            let name = unescape_string(inner.next().unwrap().into_inner().next().unwrap().as_str());
+            let value =
+                unescape_string(inner.next().unwrap().into_inner().next().unwrap().as_str());
+            if condition_rule == Rule::response_header_contains_condition {
+                Condition::ResponseHeaderContains { name, value }
+            } else {
+                Condition::ResponseHeaderEquals { name, value }
+            }
+        }
         Rule::response_body_contains_condition => {
             let value = inner_cond
                 .into_inner()
@@ -1482,6 +1494,9 @@ pub fn build_action(inner_action: Pair<Rule>) -> Action {
                     Action::HttpClearCookie { key }
                 }
                 "clear_cookies" => Action::HttpClearCookies,
+                "follow_redirects" => Action::HttpFollowRedirects {
+                    enabled: action_inner.next().unwrap().as_str() == "true",
+                },
                 "http_get" => {
                     let url = action_inner
                         .next()
@@ -1492,6 +1507,17 @@ pub fn build_action(inner_action: Pair<Rule>) -> Action {
                         .as_str()
                         .to_string();
                     Action::HttpGet { url }
+                }
+                "http_head" => {
+                    let url = action_inner
+                        .next()
+                        .unwrap()
+                        .into_inner()
+                        .next()
+                        .unwrap()
+                        .as_str()
+                        .to_string();
+                    Action::HttpHead { url }
                 }
                 "http_post" => {
                     let url = action_inner

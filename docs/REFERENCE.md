@@ -298,10 +298,13 @@ This is the reference for all available commands that can be used within the `te
 | Syntax                                   | Description                                                                |
 |:-----------------------------------------|:---------------------------------------------------------------------------|
 | `Web http_get "..."`                     | Sends a GET request to the specified URL.                                  |
+| `Web http_head "..."`                    | Sends a HEAD request to the specified URL.                                 |
 | `Web set_header "<key>" "<value>"`       | Sets a custom HTTP header (e.g., `Authorization`) for subsequent requests. |
 | `Web clear_header "..."`                 | Clears a custom header previously set with `Web set_header`.               |
 | `Web set_cookie "<key>" "<value>"`       | Sets a cookie for subsequent requests.                                     |
 | `Web clear_cookie "..."`                 | Clears a cookie previously set with `Web set_cookie`.                      |
+| `Web clear_cookies`                      | Clears the cookie jar and manually set cookies.                            |
+| `Web follow_redirects false`             | Stops following redirects; use `true` to restore the default.              |
 | `Web http_get "<url>"`                   | Sends a GET request to the specified URL.                                  |
 | `Web http_post "<url>" with_body "..."`  | Sends a POST request with the given body.                                  |
 | `Web http_put "<url>" with_body "..."`   | Sends a PUT request with the given body.                                   |
@@ -317,6 +320,8 @@ This is the reference for all available commands that can be used within the `te
 | `Web response_status is_error`                 | Passes if the last HTTP response status code is in the 400-599 range.                |
 | `Web response_status is_in [num, num, num]`    | Passes if the last HTTP response status code is in the specified list.               |
 | `Web response_time is_below 1s/200ms`          | Passes if the last HTTP response was received in under the specified time.           |
+| `Web response_header_equals "<name>" "<value>"` | Passes if any value of the named response header equals the expected value.          |
+| `Web response_header_contains "<name>" "<text>"` | Passes if any value of the named response header contains the text.                  |
 | `Web response_body_contains "..."`             | Passes if the last HTTP response body contains the specified substring.              |
 | `Web response_body_matches "..." [as JSON]`    | Passes if the last HTTP response body matches the specified regex.                   |
 | `Web json_body has_path "..."`                 | Passes if the last HTTP response body (as JSON) has the specified JSON path.         |

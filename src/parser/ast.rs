@@ -331,6 +331,14 @@ pub enum Condition {
     ResponseTimeIsBelow {
         duration: f32,
     },
+    ResponseHeaderContains {
+        name: String,
+        value: String,
+    },
+    ResponseHeaderEquals {
+        name: String,
+        value: String,
+    },
     ResponseBodyContains {
         value: String,
     },
@@ -430,7 +438,13 @@ pub enum Action {
         key: String,
     },
     HttpClearCookies,
+    HttpFollowRedirects {
+        enabled: bool,
+    },
     HttpGet {
+        url: String,
+    },
+    HttpHead {
         url: String,
     },
     HttpPost {
