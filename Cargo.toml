@@ -1,6 +1,6 @@
 [package]
 name = "choreo"
-version = "0.16.0"
+version = "0.16.1"
 authors = ["Claes Adamsson <claes.adamsson@gmail.com>"]
 homepage = "https://cladam.github.io/choreo/"
 repository = "https://github.com/cladam/choreo"
@@ -32,6 +32,8 @@ self_update = "0.44.0"
 sysinfo = "0.40.5"
 which = "8.0.7"
 [target.'cfg(all(target_os = "linux", target_arch = "aarch64"))'.dependencies]
+# OpenSSL 4 requires bindings with OpenSSL 4 support.
+openssl = "0.10.83"
 openssl-sys = { version = "0.9.119", features = ["vendored"] }
 
 [lib]
